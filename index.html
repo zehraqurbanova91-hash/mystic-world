@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MYSTIC WORLD — Sehrli Meşə</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081426;color:#fff;font-family:system-ui,Arial;touch-action:manipulation}
+canvas{display:block;width:100%;height:100%}
+#top{position:fixed;top:12px;left:12px;right:12px;display:none;justify-content:space-between;gap:8px;z-index:3;pointer-events:none}
+.stat{background:#101d32dd;border:1px solid #a4f5d866;border-radius:14px;padding:9px 12px;font-weight:750;font-size:14px;backdrop-filter:blur(8px)}
+#screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(180deg,#07122566,#071225bb);z-index:5}
+.panel{width:min(470px,95vw);padding:26px 22px;text-align:center;border-radius:26px;background:linear-gradient(145deg,#172e43f5,#111b34f5);border:1px solid #a7f7d477;box-shadow:0 18px 70px #0009}
+h1{margin:0;font-size:clamp(40px,10vw,62px);letter-spacing:3px;color:#a8ffe1;text-shadow:0 0 24px #4edbb5}
+.subtitle{color:#d4e8e5;line-height:1.55;margin:10px 0 20px}
+button{border:0;border-radius:15px;padding:14px 22px;background:linear-gradient(90deg,#8ff6cf,#a6d8ff);color:#102239;font-size:16px;font-weight:850;min-width:170px;touch-action:manipulation}
+button:active{transform:scale(.97)}.secondary{margin-top:10px;background:#263d57;color:#eaf8ff;border:1px solid #9ad9d977}
+#pad{position:fixed;bottom:16px;left:0;right:0;display:none;justify-content:space-between;padding:0 16px;z-index:4;pointer-events:none}
+.padgroup{display:flex;gap:9px;pointer-events:auto}.padbtn{min-width:58px;width:58px;height:56px;padding:0;border-radius:18px;background:#172c45dd;color:white;border:1px solid #a5f7dc88;font-size:24px}
+#hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:2;color:#e2f8f0;background:#0b1c2dcc;border-radius:12px;padding:7px 12px;font-size:12px;white-space:nowrap;display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><div class="stat">💎 Kristal: <span id="crystals">0</span>/5</div><div class="stat">⭐ Xal: <span id="score">0</span></div><div class="stat">🌿 Mərhələ: <span id="level">1</span></div></div>
+<div id="hint">Hərəkət: WASD / oxlar • Planşet: düymələr</div>
+<div id="pad">
+ <div class="padgroup"><button class="padbtn" id="left">←</button><button class="padbtn" id="right">→</button></div>
+ <div class="padgroup"><button class="padbtn" id="up">↑</button><button class="padbtn" id="down">↓</button></div>
+</div>
+<div id="screen"><div class="panel">
+<h1>MYSTIC<br>WORLD</h1>
+<p class="subtitle" id="desc">Sehrli meşənin sirrini kəşf et. Parlaq kristalları topla, qədim qapını aç və yeni dünyalara keç!</p>
+<button id="start">MACƏRAYA BAŞLA</button><br>
+<button class="secondary" id="how">NECƏ OYNANILIR?</button>
+<p style="font-size:12px;color:#9eb8c5;margin:16px 0 0">Sehrli meşə • Kristal axtarışı • Kəşfiyyat</p>
+</div></div>
+<script>
+(()=>{
+const c=document.getElementById('c'),g=c.getContext('2d'),screen=document.getElementById('screen'),desc=document.getElementById('desc');
+let w,h,dpr,mode='menu',player={x:0,y:0},keys={},touch={},crystals=[],trees=[],fireflies=[],score=0,got=0,level=1,door={x:0,y:0},last=0,elapsed=0;
+const $=id=>document.getElementById(id);
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;g.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function rand(a,b){return a+Math.random()*(b-a)}
+function world(){trees=[];fireflies=[];crystals=[];for(let i=0;i<65;i++)trees.push({x:rand(-850,850),y:rand(-650,650),r:rand(20,42),tone:Math.random()});for(let i=0;i<45;i++)fireflies.push({x:rand(-800,800),y:rand(-600,600),p:rand(0,6)});for(let i=0;i<5;i++)crystals.push({x:rand(-330,330),y:rand(-260,260),taken:false,p:rand(0,6)});player={x:0,y:0};door={x:0,y:-410};got=0;updateHUD()}
+function updateHUD(){$('crystals').textContent=got;$('score').textContent=score;$('level').textContent=level}
+function start(){mode='play';score=0;level=1;world();screen.style.display='none';$('top').style.display='flex';$('pad').style.display='flex';$('hint').style.display='block';last=performance.now()}
+$('start').addEventListener('click',start);
+$('how').addEventListener('click',()=>{desc.innerHTML='WASD və ya ox düymələri ilə hərəkət et. Planşetdə ekrandakı oxlara toxun. Meşədəki 5 parlaq kristalı tap. Sonra şimaldakı sehrli qapıya get!';$('start').textContent='BAŞLA';});
+function end(title,text){mode='menu';screen.style.display='flex';$('top').style.display='none';$('pad').style.display='none';$('hint').style.display='none';desc.innerHTML='<b>'+title+'</b><br>'+text;$('start').textContent='YENİDƏN OYNA'}
+function drawTree(x,y,r,t){g.save();g.translate(x,y);g.fillStyle='#4b342c';g.fillRect(-r*.13,0,r*.26,r*.75);let col=t<.33?'#164d4a':t<.66?'#1d6555':'#285b48';g.fillStyle=col;g.beginPath();g.arc(0,-r*.12,r,0,Math.PI*2);g.fill();g.fillStyle='#39866a';g.beginPath();g.arc(-r*.22,-r*.38,r*.53,0,Math.PI*2);g.fill();g.restore()}
+function render(dt){
+elapsed+=dt;g.clearRect(0,0,w,h);
+let bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#102c38');bg.addColorStop(.55,'#0d332e');bg.addColorStop(1,'#071e28');g.fillStyle=bg;g.fillRect(0,0,w,h);
+let camX=player.x,camY=player.y,scale=Math.min(w/900,h/650);scale=Math.max(.55,Math.min(scale,1.15));
+g.save();g.translate(w/2-camX*scale,h/2-camY*scale);g.scale(scale,scale);
+// path winding toward door
+g.strokeStyle='#876d50';g.lineWidth=100;g.lineCap='round';g.beginPath();g.moveTo(0,500);g.bezierCurveTo(-160,270,180,80,0,-470);g.stroke();
+g.strokeStyle='#b39a70';g.lineWidth=4;g.setLineDash([18,22]);g.stroke();g.setLineDash([]);
+for(const t of trees)drawTree(t.x,t.y,t.r,t.tone);
+for(const f of fireflies){let pulse=.5+.5*Math.sin(elapsed*3+f.p);g.fillStyle=`rgba(164,255,216,${.25+pulse*.65})`;g.shadowColor='#8affd5';g.shadowBlur=12;g.beginPath();g.arc(f.x+Math.sin(elapsed+f.p)*8,f.y+Math.cos(elapsed+f.p)*8,2+pulse*2,0,Math.PI*2);g.fill();g.shadowBlur=0}
+for(const cr of crystals)if(!cr.taken){let pulse=1+Math.sin(elapsed*4+cr.p)*.15;g.save();g.translate(cr.x,cr.y);g.scale(pulse,pulse);g.rotate(Math.PI/4);g.shadowColor='#7af5ff';g.shadowBlur=24;g.fillStyle='#9bfaff';g.fillRect(-11,-11,22,22);g.fillStyle='#eaffff';g.fillRect(-5,-5,10,10);g.restore();g.shadowBlur=0}
+ // magical gate
+g.save();g.translate(door.x,door.y);g.shadowColor='#c08cff';g.shadowBlur=25;g.strokeStyle='#c89cff';g.lineWidth=12;g.beginPath();g.arc(0,0,43,Math.PI,0);g.lineTo(43,60);g.moveTo(-43,0);g.lineTo(-43,60);g.stroke();g.fillStyle='#a67cff44';g.fillRect(-37,0,74,60);g.restore();g.shadowBlur=0;
+// hero
+g.save();g.translate(player.x,player.y+Math.sin(elapsed*7)*3);g.shadowColor='#73f7df';g.shadowBlur=18;g.fillStyle='#61d9c0';g.beginPath();g.ellipse(0,5,17,22,0,0,Math.PI*2);g.fill();g.shadowBlur=0;g.fillStyle='#f3d8b6';g.beginPath();g.arc(0,-19,13,0,Math.PI*2);g.fill();g.fillStyle='#17283b';g.fillRect(-9,-22,18,5);g.fillStyle='#b8fff0';g.beginPath();g.arc(-5,-18,2,0,Math.PI*2);g.arc(5,-18,2,0,Math.PI*2);g.fill();g.restore();
+g.restore();
+// vignette
+let vg=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.2,w/2,h/2,Math.max(w,h)*.72);vg.addColorStop(0,'#0000');vg.addColorStop(1,'#02091499');g.fillStyle=vg;g.fillRect(0,0,w,h);
+}
+function update(dt){if(mode!=='play')return;let dx=0,dy=0;if(keys.ArrowLeft||keys.a||touch.left)dx--;if(keys.ArrowRight||keys.d||touch.right)dx++;if(keys.ArrowUp||keys.w||touch.up)dy--;if(keys.ArrowDown||keys.s||touch.down)dy++;let len=Math.hypot(dx,dy)||1;player.x+=dx/len*220*dt;player.y+=dy/len*220*dt;player.x=Math.max(-480,Math.min(480,player.x));player.y=Math.max(-520,Math.min(520,player.y));
+for(const cr of crystals)if(!cr.taken&&Math.hypot(player.x-cr.x,player.y-cr.y)<34){cr.taken=true;got++;score+=10;updateHUD()}
+if(got===5&&Math.hypot(player.x-door.x,player.y-door.y)<65){level++;score+=50;updateHUD();end('MƏRHƏLƏ TAMAMLANDI!','Bütün kristalları topladın və sehrli qapını açdın. Xalın: '+score+'. Növbəti mərhələ üçün yenidən başla.')}
+}
+function loop(ts){let dt=Math.min((ts-last)/1000||0,.04);last=ts;update(dt);render(dt);requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key]=false);
+[['left','left'],['right','right'],['up','up'],['down','down']].forEach(([id,k])=>{let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();touch[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>touch[k]=false))});
+let sx=0,sy=0;c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});c.addEventListener('touchend',e=>{if(mode!=='play')return;let dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>25||Math.abs(dy)>25){player.x+=Math.sign(dx)*55;player.y+=Math.sign(dy)*55}},{passive:true});
+world();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
